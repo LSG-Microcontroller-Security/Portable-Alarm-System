@@ -19,18 +19,7 @@ if errorlevel 1 goto fail
 set /p BRANCH=<"%GITTMP%"
 if not defined BRANCH goto fail
 echo Git branch: %BRANCH%
-if /I not "%BRANCH:~0,8%"=="release/" goto generate_version
-set "FAIL_DEFINE=INVALID_RELEASE_BUILD"
-REM Dirty repositories are reported together by SyncAvrLibraries.ps1.
-git -C "%REPO%" fetch origin "%BRANCH%" --quiet
-if errorlevel 1 goto fail
-git -C "%REPO%" rev-parse HEAD > "%GITTMP%"
-if errorlevel 1 goto fail
-set /p LOCAL=<"%GITTMP%"
-git -C "%REPO%" rev-parse FETCH_HEAD > "%GITTMP%"
-if errorlevel 1 goto fail
-set /p REMOTE=<"%GITTMP%"
-if /I not "%LOCAL%"=="%REMOTE%" goto fail
+if /I "%BRANCH:~0,8%"=="release/" set "FAIL_DEFINE=INVALID_RELEASE_BUILD"
 :generate_version
 REM Always use the real firmware commit SHA on every branch.
 git -C "%REPO%" rev-parse --short=7 HEAD > "%GITTMP%"
@@ -47,11 +36,31 @@ REM The library helper appends its macro; the firmware macro is written afterwar
 REM so a manifest updated by the helper is marked with X as locally modified.
 powershell.exe -NoProfile -STA -NonInteractive -ExecutionPolicy Bypass -File "%SKETCH%SyncAvrLibraries.ps1"
 if errorlevel 1 goto fail
+REM The helper has checked dirty worktrees and revision locks first.
+REM Fetch/alignment are mandatory for published releases, not local-only ones.
+if /I not "%BRANCH:~0,8%"=="release/" goto release_remote_checked
+REM ls-remote exits 2 only when the release ref is absent; transport/auth errors
+REM must still fail closed rather than being mistaken for an unpublished release.
+git -C "%REPO%" ls-remote --exit-code --heads origin "refs/heads/%BRANCH%" > "%GITTMP%" 2>nul
+if errorlevel 3 goto fail
+if errorlevel 2 goto release_remote_checked
+if errorlevel 1 goto fail
+git -C "%REPO%" fetch origin "%BRANCH%" --quiet
+if errorlevel 1 goto fail
+git -C "%REPO%" rev-parse HEAD > "%GITTMP%"
+if errorlevel 1 goto fail
+set /p LOCAL=<"%GITTMP%"
+git -C "%REPO%" rev-parse FETCH_HEAD > "%GITTMP%"
+if errorlevel 1 goto fail
+set /p REMOTE=<"%GITTMP%"
+if /I not "%LOCAL%"=="%REMOTE%" goto fail
+:release_remote_checked
 REM Dirty repositories are validated by the library helper on all branches.
 if /I "%BRANCH:~0,8%"=="release/" goto publish_version
 if /I "%BRANCH%"=="main" goto publish_version
 if /I "%BRANCH%"=="master" goto publish_version
-git -C "%REPO%" status --porcelain -- . ":(exclude)**/GitVersion.generated.h" ":(exclude,glob)**/*.vcxproj" > "%GITTMP%"
+REM Ignore only Visual Studio project files for the build Dirty marker; keep them Git-tracked.
+git -C "%REPO%" status --porcelain --untracked-files=all -- . ":(exclude,glob)**/*.vcxproj" > "%GITTMP%"
 if errorlevel 1 goto fail
 for %%A in ("%GITTMP%") do if not "%%~zA"=="0" set "VERSION=%VERSION%X"
 :publish_version

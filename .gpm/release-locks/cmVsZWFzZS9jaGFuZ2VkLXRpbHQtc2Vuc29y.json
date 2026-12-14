@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "firmwareBranch": "release/changed-tilt-sensor",
+  "firmwareCommit": "14995e3b609441baa8be4328f970af3f92a6e027",
+  "manifestBlob": "c072d5960058611a7c1c9ffcfa4d60b558843606",
+  "gitLibraries": [
+    {
+      "url": "https://github.com/MicroControllerTeamProject/libraries",
+      "sha": "e213f09f168c3a0d83a3cd2969104eb8a358297d"
+    }
+  ]
+}

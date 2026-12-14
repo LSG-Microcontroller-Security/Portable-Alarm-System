@@ -72,8 +72,13 @@ bool _isDisableCall = false;
 volatile bool _is_internal_interrupt_detected = false;
 volatile bool tilt_pulse_pending = false;
 uint32_t tilt_first_pulse_ms = 0;
-const uint16_t TILT_MIN_INTERVAL_MS = 50;
-const uint16_t TILT_WINDOW_MS = 1000;
+uint32_t tilt_last_pulse_ms = 0;
+uint8_t tilt_pulse_count = 0;
+const uint8_t TILT_MIN_PULSES = 5;
+const uint16_t TILT_MIN_INTERVAL_MS = 200;
+const uint16_t TILT_MAX_INTERVAL_MS = 1000;
+const uint16_t TILT_MIN_DURATION_MS = 2000;
+const uint16_t TILT_WINDOW_MS = 3000;
 volatile bool _is_external_interrupt_detected = false;
 bool _isPositionEnable = false;
 char _prefix[4] = "+39";
@@ -249,12 +254,21 @@ void motionTiltInternalInterrupt() {
 		return;
 	}
 	const uint32_t now = millis();
-	if (!tilt_pulse_pending || now - tilt_first_pulse_ms > TILT_WINDOW_MS) {
+	if (!tilt_pulse_pending || now - tilt_first_pulse_ms > TILT_WINDOW_MS ||
+		now - tilt_last_pulse_ms > TILT_MAX_INTERVAL_MS) {
 		tilt_first_pulse_ms = now;
+		tilt_last_pulse_ms = now;
+		tilt_pulse_count = 1;
 		tilt_pulse_pending = true;
 		return;
 	}
-	if (now - tilt_first_pulse_ms >= TILT_MIN_INTERVAL_MS) {
+	if (now - tilt_last_pulse_ms < TILT_MIN_INTERVAL_MS) {
+		return;
+	}
+	tilt_last_pulse_ms = now;
+	tilt_pulse_count++;
+	if (tilt_pulse_count >= TILT_MIN_PULSES &&
+		now - tilt_first_pulse_ms >= TILT_MIN_DURATION_MS) {
 		tilt_pulse_pending = false;
 		_is_internal_interrupt_detected = true;
 	}

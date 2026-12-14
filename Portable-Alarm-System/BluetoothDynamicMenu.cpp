@@ -15,8 +15,9 @@ extern BluetoothFrameWriter bluetooth_frame_writer;
 extern char version[15];
 extern char _old_password[5];
 extern char _new_password[5];
-extern bool _isAlarmOn;
+extern volatile bool _isAlarmOn;
 extern volatile bool _is_internal_interrupt_detected;
+extern volatile bool tilt_pulse_pending;
 extern bool _isDisableCall;
 extern uint8_t _isBTSleepON;
 extern uint8_t _isPIRSensorActivated;
@@ -172,10 +173,11 @@ void BluetoothDynamicMenu::process() {
         loadMainMenu();
     }
     else if (contains(bluetooth_data, BT_TEXT("C002"))) {
-        _isAlarmOn = true;
+        tilt_pulse_pending = false;
         _is_internal_interrupt_detected = false;
         _timeToTurnOnAlarm = 0;
         _isDisableCall = false;
+        _isAlarmOn = true;
         loadMainMenu();
     }
     else if (contains(bluetooth_data, BT_TEXT("C003"))) {

@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "firmwareBranch": "release/changed-tilt",
+  "firmwareCommit": "8a0c2b273f26ec5ca9f4af2bb6359dea8c772c40",
+  "manifestBlob": "1fc1ad0e04af9d587cc0c79d0adf46881c567d3c",
+  "gitLibraries": [
+    {
+      "url": "https://github.com/MicroControllerTeamProject/libraries",
+      "sha": "9b49e30318fe24276af9b7dbf6e2444730dd69cc"
+    }
+  ]
+}

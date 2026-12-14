@@ -70,10 +70,19 @@ uint8_t _isPIRSensorActivated = 0;
 bool _isBlueLedDisable = true;
 bool _isDisableCall = false;
 volatile bool _is_internal_interrupt_detected = false;
+volatile bool tilt_pulse_pending = false;
+uint32_t tilt_first_pulse_ms = 0;
+uint32_t tilt_last_pulse_ms = 0;
+uint8_t tilt_pulse_count = 0;
+const uint8_t TILT_MIN_PULSES = 5;
+const uint16_t TILT_MIN_INTERVAL_MS = 200;
+const uint16_t TILT_MAX_INTERVAL_MS = 1000;
+const uint16_t TILT_MIN_DURATION_MS = 2000;
+const uint16_t TILT_WINDOW_MS = 3000;
 volatile bool _is_external_interrupt_detected = false;
 bool _isPositionEnable = false;
 char _prefix[4] = "+39";
-bool _isAlarmOn = false;
+volatile bool _isAlarmOn = false;
 char _phoneNumber[11];
 char _phoneNumberAlternative[11];
 char _what_is_happened[2] = {};
@@ -93,7 +102,7 @@ unsigned long _timeToTurnOnAlarm = millis() + 300000;
 //String _apn = "";
 bool _isDeviceDetected = false;
 bool _isFindBTModeActive = false;
-const char* _BTVersion = "V2";
+const char* _BTVersion = "V3";
 const int BUFSIZEPHONENUMBER = 11;
 const int BUFSIZEPHONENUMBERALTERANATIVE = 11;
 const int BUFSIZEPIRSENSORISON = 2;
@@ -159,7 +168,10 @@ void loop() {
 		findOutPhonesONAndSetBluetoothInMasterModeActivity();
 	}
 	if (_findOutPhonesMode == 2) {
+		noInterrupts();
+		tilt_pulse_pending = false;
 		_is_internal_interrupt_detected = false;
+		interrupts();
 		_is_external_interrupt_detected = false;
 		if (!_isAlarmOn) { BluetoothDynamicMenu::process(); }
 		return;
@@ -238,7 +250,26 @@ void motionTiltExternalInterrupt() {
 	}
 }
 void motionTiltInternalInterrupt() {
-	if (!_isPIRSensorActivated) {
+	if (_isPIRSensorActivated || !_isAlarmOn || _is_internal_interrupt_detected) {
+		return;
+	}
+	const uint32_t now = millis();
+	if (!tilt_pulse_pending || now - tilt_first_pulse_ms > TILT_WINDOW_MS ||
+		now - tilt_last_pulse_ms > TILT_MAX_INTERVAL_MS) {
+		tilt_first_pulse_ms = now;
+		tilt_last_pulse_ms = now;
+		tilt_pulse_count = 1;
+		tilt_pulse_pending = true;
+		return;
+	}
+	if (now - tilt_last_pulse_ms < TILT_MIN_INTERVAL_MS) {
+		return;
+	}
+	tilt_last_pulse_ms = now;
+	tilt_pulse_count++;
+	if (tilt_pulse_count >= TILT_MIN_PULSES &&
+		now - tilt_first_pulse_ms >= TILT_MIN_DURATION_MS) {
+		tilt_pulse_pending = false;
 		_is_internal_interrupt_detected = true;
 	}
 }
@@ -288,8 +319,11 @@ void findOutPhonesONAndSetBluetoothInMasterModeActivity() {
 	}
 }
 void internalMotionDetectActivity() {
-	if (_isDisableCall || _findOutPhonesMode == 2 || _isPIRSensorActivated || _is_external_interrupt_activated) {
+	if (!_isAlarmOn || _isDisableCall || _findOutPhonesMode == 2 || _isPIRSensorActivated || _is_external_interrupt_activated) {
+		noInterrupts();
+		tilt_pulse_pending = false;
 		_is_internal_interrupt_detected = false;
+		interrupts();
 		return;
 	}
 	if (!_isAlarmOn || !_is_internal_interrupt_detected) {
@@ -457,8 +491,10 @@ void deactivateOtherAlarmModes() {
 	_findOutPhonesMode = 0;
 	_isBuzzerOn = 0;
 	_is_external_interrupt_activated = false;
+	noInterrupts();
+	tilt_pulse_pending = false;
 	_is_internal_interrupt_detected = false;
-	_is_internal_interrupt_detected = false;
+	interrupts();
 	_is_external_interrupt_detected = false;
 }
 void listOfSmsCommands(const char* command) {

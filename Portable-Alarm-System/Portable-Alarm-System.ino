@@ -66,6 +66,7 @@ const byte _addressExternalInterruptIsOn = 102;
 const byte _addressStartDeviceAddress2 = 104;
 const byte _addressStartDeviceName2 = 119;
 const byte _addressBuzzerIsOn = 134;
+const byte _addressBluetoothVersion = 136;
 uint8_t _isPIRSensorActivated = 0;
 bool _isBlueLedDisable = true;
 bool _isDisableCall = false;
@@ -222,6 +223,7 @@ void initilizeEEPromData() {
 	_is_external_interrupt_activated = atoi(&_bufExternalInterruptIsON[0]);
 	eeprom_rw.eeprom_read_string(_addressBuzzerIsOn, _bufBuzzerIsON, BUFSIZEBUZZERISON);
 	_isBuzzerOn = atoi(&_bufBuzzerIsON[0]);
+	_BTVersion = EEPROM.read(_addressBluetoothVersion) == 2 ? "V2" : "V3";
 }
 void inizializePins() {
 	pinMode(_pin_powerLed, OUTPUT);

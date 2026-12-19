@@ -30,6 +30,8 @@ const uint8_t address_external_interrupt_enabled = 102U;
 const uint8_t address_device_2 = 104U;
 const uint8_t address_device_name_2 = 119U;
 const uint8_t address_buzzer_enabled = 134U;
+const uint8_t address_bluetooth_version = 136U;
+const uint8_t bluetooth_module_version = 2U;
 
 const uint8_t bluetooth_key_pin = 10U;
 const uint8_t bluetooth_power_pin = 6U;
@@ -80,6 +82,7 @@ void initialize_configuration() {
 	write_eeprom_text(address_device_2, "");
 	write_eeprom_text(address_device_name_2, "");
 	write_eeprom_text(address_buzzer_enabled, "0");
+	EEPROM.update(address_bluetooth_version, bluetooth_module_version);
 
 	EEPROM.update(configuration_version_address, configuration_version);
 }

@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "firmwareBranch": "release/PS-8",
+  "firmwareCommit": "d8a50ad5d1eca785c7fbcfaf3cc364b954263580",
+  "manifestBlob": "1fc1ad0e04af9d587cc0c79d0adf46881c567d3c",
+  "gitLibraries": [
+    {
+      "url": "https://github.com/MicroControllerTeamProject/libraries",
+      "sha": "9b49e30318fe24276af9b7dbf6e2444730dd69cc"
+    }
+  ]
+}

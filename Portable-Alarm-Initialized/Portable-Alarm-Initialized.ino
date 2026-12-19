@@ -31,7 +31,7 @@ const uint8_t address_device_2 = 104U;
 const uint8_t address_device_name_2 = 119U;
 const uint8_t address_buzzer_enabled = 134U;
 const uint8_t address_bluetooth_version = 136U;
-const uint8_t bluetooth_module_version = 3U;
+const uint8_t bluetooth_module_version = 2U;
 
 const uint8_t bluetooth_key_pin = 10U;
 const uint8_t bluetooth_power_pin = 6U;

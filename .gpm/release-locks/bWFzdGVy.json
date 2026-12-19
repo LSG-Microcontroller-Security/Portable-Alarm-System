@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "firmwareBranch": "master",
-  "firmwareCommit": "679f825ea08458f75d3cecfde820f3a38cd0c722",
+  "firmwareCommit": "d0d56ac8dea84d5fe1781e3a4bfbdff724e5a179",
   "manifestBlob": "1fc1ad0e04af9d587cc0c79d0adf46881c567d3c",
   "gitLibraries": [
     {
